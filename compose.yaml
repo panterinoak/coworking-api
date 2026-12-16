@@ -18,6 +18,9 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?falta clave}
+      ALFA_SECRET: ${ALFA_SECRET}
+      BETA_SECRET: ${BETA_SECRET}
+      ADMIN_SECRET: ${ADMIN_SECRET}
       KC_HOSTNAME: "http://localhost:8180"
     volumes: ["./local/realm.json:/opt/keycloak/data/import/coworking-realm.json:ro","kc:/opt/keycloak/data"]
     ports: ["127.0.0.1:8180:8080"]

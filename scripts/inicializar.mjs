@@ -17,6 +17,7 @@ try{
  await master.request().batch("IF DB_ID('Coworking') IS NULL CREATE DATABASE Coworking;");
  await master.request().batch("IF SUSER_ID('coworking_local') IS NULL CREATE LOGIN coworking_local WITH PASSWORD='"+e.SQL_PASSWORD+"';");
 }finally{await master.close()}
+console.log('Base local creada.');
 const db=await new sql.ConnectionPool({...config,database:e.SQL_DB}).connect();
 try{
  for(const batch of batches) await db.request().batch(batch);
@@ -29,5 +30,6 @@ try{
  GRANT UPDATE ON OBJECT::dbo.Reserva (cancelada) TO coworking_local;
  GRANT EXECUTE ON OBJECT::dbo.RegistrarReserva TO coworking_local;`);
 }finally{await db.close()}
+console.log('Esquema y permisos verificados. Esperando a Keycloak.');
 await wait(async()=>{const r=await fetch(e.ISSUER+'/.well-known/openid-configuration');if(!r.ok)throw Error()},'Keycloak');
 console.log('SQL y Keycloak disponibles. Ejecute npm start.');

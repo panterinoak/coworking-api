@@ -1,5 +1,9 @@
 name: Verificar API
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -26,7 +30,7 @@ jobs:
           npm run build
           npm run preparar
           npm run infra
-          npm run inicializar
+          npm run inicializar || { docker compose ps -a; docker compose logs identidad | grep -E 'ERROR|WARN|Exception' | tail -15; exit 1; }
           npm start &
           for i in {1..45}; do
             if curl -s -o /dev/null http://127.0.0.1:3000/salas; then break; fi
