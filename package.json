@@ -1,0 +1,37 @@
+{
+  "name": "coworking-api",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "preparar": "node scripts/preparar.mjs",
+    "infra": "docker compose up -d",
+    "inicializar": "node --env-file=.env scripts/inicializar.mjs",
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file=.env dist/main.js",
+    "test": "node --test test/reglas.test.mjs",
+    "smoke": "node --env-file=.env test/integracion.mjs",
+    "sesion": "node --env-file=.env scripts/sesion.mjs",
+    "detener": "docker compose stop"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.6",
+    "@nestjs/core": "^11.1.6",
+    "@nestjs/platform-express": "^11.1.6",
+    "class-transformer": "0.5.1",
+    "class-validator": "^0.14.2",
+    "ioredis": "^5.6.1",
+    "jose": "^6.1.0",
+    "mssql": "^12.0.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/express": "^5.0.0",
+    "@types/mssql": "^9.1.7",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+package-lock.json
+.env
+.env.*
+!.env.example
+*.local
+*.log
+local/
+.vscode/
+evidencia*.json
+*.pem
