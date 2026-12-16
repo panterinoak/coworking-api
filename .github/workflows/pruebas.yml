@@ -1,0 +1,40 @@
+name: Verificar API
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: coworking-api
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/coworking-db
+          path: coworking-db
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: coworking-api
+        run: |
+          npm install
+          npm test
+          npm run build
+          npm run preparar
+          npm run infra
+          npm run inicializar || { docker compose ps -a; docker compose logs identidad | grep -E 'ERROR|WARN|Exception' | tail -15; exit 1; }
+          npm start &
+          for i in {1..45}; do
+            if curl -s -o /dev/null http://127.0.0.1:3000/salas; then break; fi
+            sleep 1
+          done
+          npm run smoke
+          cat local/evidencia.json

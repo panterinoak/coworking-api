@@ -1,0 +1,124 @@
+@url = http://127.0.0.1:3000
+@oidc = http://localhost:8180/realms/coworking/protocol/openid-connect/token
+@inicio = 2031-06-12T15:00:00Z
+@fin = 2031-06-12T16:00:00Z
+
+### 1. Obtener credenciales de laboratorio. Ejecutar de arriba hacia abajo.
+# @name login
+POST {{oidc}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=alfa&client_secret={{$dotenv ALFA_SECRET}}
+
+### 2. Administrador de laboratorio
+# @name gestor
+POST {{oidc}}
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=admin&client_secret={{$dotenv ADMIN_SECRET}}
+
+###
+@jwt = {{login.response.body.$.access_token}}
+@admin = {{gestor.response.body.$.access_token}}
+
+### 3. Perfil personal
+# @name perfil
+PUT {{url}}/usuarios/me
+Authorization: Bearer {{jwt}}
+Content-Type: application/json
+
+{"nombre":"Alfa"}
+
+### 4. Perfil del gestor
+PUT {{url}}/usuarios/me
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"nombre":"Gestor"}
+
+### 5. Consultar mi perfil
+GET {{url}}/usuarios/me
+Authorization: Bearer {{jwt}}
+
+### 6. Listado administrativo
+GET {{url}}/usuarios
+Authorization: Bearer {{admin}}
+
+### 7. Habilitar usuario
+PATCH {{url}}/usuarios/{{perfil.response.body.$.id}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"activo":true}
+
+### 8. Crear sala
+# @name sala
+POST {{url}}/salas
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"nombre":"Taller {{$timestamp}}","aforo":4}
+
+### 9. Activar sala
+PATCH {{url}}/salas/{{sala.response.body.$.id}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"activo":true}
+
+### 10. Listar
+GET {{url}}/salas
+Authorization: Bearer {{jwt}}
+
+### 11. Libres
+GET {{url}}/salas/libres?inicio={{inicio}}&fin={{fin}}
+Authorization: Bearer {{jwt}}
+
+### 12. Alta 201. Ejecutar una sola vez.
+# @name alta
+POST {{url}}/reservas
+Authorization: Bearer {{jwt}}
+Content-Type: application/json
+
+{"salaId":{{sala.response.body.$.id}},"inicio":"{{inicio}}","fin":"{{fin}}","personas":3}
+
+### 13. Cruce 409 sin sobrescribir la referencia de alta
+POST {{url}}/reservas
+Authorization: Bearer {{jwt}}
+Content-Type: application/json
+
+{"salaId":{{sala.response.body.$.id}},"inicio":"{{inicio}}","fin":"{{fin}}","personas":1}
+
+### 14. Historial
+GET {{url}}/reservas
+Authorization: Bearer {{jwt}}
+
+### 15. Cancelar
+DELETE {{url}}/reservas/{{alta.response.body.$.id}}
+Authorization: Bearer {{jwt}}
+
+### 16. Sin autenticación 401
+GET {{url}}/salas
+
+### 17. Sin privilegios 403
+GET {{url}}/usuarios
+Authorization: Bearer {{jwt}}
+
+### 18. Aforo excedido 400
+POST {{url}}/reservas
+Authorization: Bearer {{jwt}}
+Content-Type: application/json
+
+{"salaId":{{sala.response.body.$.id}},"inicio":"{{inicio}}","fin":"{{fin}}","personas":5}
+
+### 19. Eventos SSE. Usar un cliente con lectura continua o npm run smoke.
+GET {{url}}/eventos
+Authorization: Bearer {{jwt}}
+Accept: text/event-stream
+
+### 20. Opcional tras npm run sesion. El token queda en un archivo local excluido.
+PUT {{url}}/usuarios/me
+Authorization: Bearer {{< ./local/token.txt}}
+Content-Type: application/json
+
+{"nombre":"Visitante"}
