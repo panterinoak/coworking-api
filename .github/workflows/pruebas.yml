@@ -11,16 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: coworking-api
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/coworking-db
           path: coworking-db
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - working-directory: coworking-api
@@ -31,7 +31,9 @@ jobs:
           npm run preparar
           npm run infra
           npm run inicializar || { docker compose ps -a; docker compose logs identidad | grep -E 'ERROR|WARN|Exception' | tail -15; exit 1; }
-          npm start &
+          node --env-file=.env dist/main.js &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true' EXIT
           for i in {1..45}; do
             if curl -s -o /dev/null http://127.0.0.1:3000/salas; then break; fi
             sleep 1
